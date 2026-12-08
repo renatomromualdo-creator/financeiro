@@ -209,6 +209,7 @@ const KEY='fin.v2', KL='fin.local';
 const L=(()=>{try{return JSON.parse(localStorage.getItem(KL))||{}}catch(e){return{}}})();
 const saveL=()=>localStorage.setItem(KL,JSON.stringify(L));
 const CORES=['#10B981','#22C55E','#F59E0B','#F97316','#3B82F6','#06B6D4','#8B5CF6','#EC4899','#14B8A6','#EAB308','#A855F7','#EF4444','#64748B','#94A3B8'];
+const BOLETO={id:'boleto',nome:'Boleto',emoji:'🧾',tipo:'boleto',cor:'#F59E0B',u:1};
 function padrao(){
   const t=1;
   return {v:2,
@@ -216,7 +217,8 @@ function padrao(){
       {id:'porto',nome:'Cartão Porto',emoji:'💳',tipo:'cartao',fecha:2,vence:10,limite:0,cor:'#8B5CF6',u:t},
       {id:'carrefour',nome:'Cartão Carrefour',emoji:'💳',tipo:'cartao',fecha:5,vence:12,limite:0,cor:'#06B6D4',u:t},
       {id:'nubank',nome:'Cartão Nubank',emoji:'🟪',tipo:'cartao',fecha:1,vence:8,limite:0,cor:'#A855F7',u:t},
-      {id:'debito',nome:'Débito / Pix',emoji:'🏦',tipo:'debito',cor:'#3B82F6',u:t}],
+      {id:'debito',nome:'Débito / Pix',emoji:'🏦',tipo:'debito',cor:'#3B82F6',u:t},
+      BOLETO],
     cats:[
       {id:'mercado',nome:'Mercado',emoji:'🛒',cor:'#22C55E',tipo:'d',orc:0,u:t},
       {id:'padaria',nome:'Padaria',emoji:'🥖',cor:'#F59E0B',tipo:'d',orc:0,u:t},
@@ -236,6 +238,8 @@ function padrao(){
     lanc:[],recs:[],metas:[],fat:{},cfg:{u:0},del:{}};
 }
 let S=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===2)return s}catch(e){}return null})()||padrao();
+/* contas novas que versões antigas não tinham (id fixo: não duplica entre aparelhos; se excluída, não volta) */
+if(!S.contas.some(c=>c.id==='boleto')&&!(S.del||{}).boleto)S.contas.push(Object.assign({},BOLETO));
 function gravar(){localStorage.setItem(KEY,JSON.stringify(S));agendarSync()}
 function put(col,o){o.u=agora();const i=S[col].findIndex(x=>x.id===o.id);if(i<0)S[col].push(o);else S[col][i]=o;gravar()}
 function tirar(col,id){S[col]=S[col].filter(x=>x.id!==id);S.del[id]=agora();gravar()}
@@ -660,7 +664,7 @@ A.editConta=id=>{
   const c=id?Object.assign({},conta(id)):{id:uid(),nome:'',emoji:'💳',tipo:'cartao',fecha:1,vence:10,limite:0,cor:CORES[6]};
   const desenha=()=>{abrir('<div class="sh"><h2>'+(id?'Editar':'Novo')+'</h2><button class="ib" data-a="fechar">✕</button></div>'+
     '<div class="fld"><label>Nome</label><input class="inp" id="cn" value="'+esc(c.nome)+'" placeholder="Ex.: Cartão Inter"></div>'+
-    '<div class="row"><div class="fld"><label>Emoji</label><input class="inp" id="ce" value="'+esc(c.emoji)+'"></div><div class="fld"><label>Tipo</label><select class="inp" id="ct"><option value="cartao">Cartão de crédito</option><option value="debito">Débito / Pix / boleto</option><option value="dinheiro">Dinheiro</option></select></div></div>'+
+    '<div class="row"><div class="fld"><label>Emoji</label><input class="inp" id="ce" value="'+esc(c.emoji)+'"></div><div class="fld"><label>Tipo</label><select class="inp" id="ct"><option value="cartao">Cartão de crédito</option><option value="debito">Débito / Pix</option><option value="boleto">Boleto (fica a pagar)</option><option value="dinheiro">Dinheiro</option></select></div></div>'+
     '<div id="ccard"><div class="row"><div class="fld"><label>Fecha dia</label><input class="inp" id="cf" inputmode="numeric" value="'+(c.fecha||'')+'"></div><div class="fld"><label>Vence dia</label><input class="inp" id="cv" inputmode="numeric" value="'+(c.vence||'')+'"></div></div>'+
     '<div class="fld"><label>Limite (opcional)</label><input class="inp" id="cl" inputmode="decimal" value="'+vIn(+c.limite)+'"></div><p class="hint">Compra feita no dia do fechamento ou depois vai para a fatura seguinte.</p></div>'+
     '<div class="fld"><label>Cor</label><div class="cor">'+CORES.map(k=>'<button style="background:'+k+'" data-k="'+k+'" class="'+(c.cor===k?'on':'')+'"></button>').join('')+'</div></div>'+
@@ -801,7 +805,7 @@ function formLanc(l,pre){
     '<div class="fld"><label>Pago com</label><div class="chips wrapchips" id="fct"></div></div>'+
     '<div class="fld"><label>Categoria</label><div class="chips wrapchips" id="fca"></div>'+
     '<div id="fnc" style="display:none;gap:8px;margin-top:8px;align-items:stretch"><input class="inp" id="fne" style="width:58px;flex:none;text-align:center" value="🏷️" aria-label="Emoji"><input class="inp" id="fnn" style="flex:1;min-width:0;width:auto" placeholder="Nome da nova categoria" autocomplete="off"><button class="btn" id="fnok" style="flex:none;width:auto;padding:0 18px">Criar</button></div></div>'+
-    '<div class="row"><div class="fld"><label>Data</label><input class="inp" id="fdt" type="date" value="'+esc(x.data)+'"></div><div class="fld" id="fpw"><label>Parcelas</label><select class="inp" id="fp">'+Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i?(i+1)+'x':'À vista')+'</option>').join('')+'</select></div></div>'+
+    '<div class="row"><div class="fld"><label id="fdtl">Data</label><input class="inp" id="fdt" type="date" value="'+esc(x.data)+'"></div><div class="fld" id="fpw"><label>Parcelas</label><select class="inp" id="fp">'+Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i?(i+1)+'x':'À vista')+'</option>').join('')+'</select></div></div>'+
     '<div class="chips"><button class="chip" data-d="'+h+'">Hoje</button><button class="chip" data-d="'+ont+'">Ontem</button></div>'+
     '<div id="finfo" class="hint"></div>'+
     '<div class="sw" id="fpg"><span id="fpgl">Já foi pago</span><button class="tg" id="fpgt"></button></div>'+
@@ -811,7 +815,7 @@ function formLanc(l,pre){
     const vi=q('#fv'),di=q('#fd'),dt=q('#fdt'),fp=q('#fp');
     const desenha=()=>{
       el.querySelectorAll('#ftp button').forEach(b=>b.classList.toggle('on',b.dataset.t===x.tipo));
-      q('#fct').innerHTML=S.contas.map(c=>'<button class="chip'+(x.conta===c.id?' on':'')+'" data-c="'+c.id+'">'+c.emoji+' '+esc(c.nome.replace('Cartão ',''))+'</button>').join('');
+      q('#fct').innerHTML=S.contas.filter(c=>x.tipo==='d'||c.tipo!=='boleto'||x.conta===c.id).map(c=>'<button class="chip'+(x.conta===c.id?' on':'')+'" data-c="'+c.id+'">'+c.emoji+' '+esc(c.nome.replace('Cartão ',''))+'</button>').join('');
       const cs=S.cats.filter(c=>(c.tipo||'d')===x.tipo).sort((a,b)=>(uso[b.id]||0)-(uso[a.id]||0));
       q('#fca').innerHTML=cs.map(c=>'<button class="chip'+(x.cat===c.id?' on':'')+'" data-k="'+c.id+'">'+c.emoji+' '+esc(c.nome)+'</button>').join('')+
         '<button class="chip" id="fcn" style="border-style:dashed;color:var(--pri)">＋ Nova categoria</button>';
@@ -819,10 +823,14 @@ function formLanc(l,pre){
       const card=x.tipo==='d'&&isCard(x.conta);
       q('#fpw').style.display=card&&novo?'':'none';if(!(card&&novo))parcelas=1;
       q('#fpg').style.display=card?'none':'';
-      q('#fpgl').textContent=x.tipo==='r'?'Já foi recebido':'Já foi pago';
+      const bol=conta(x.conta).tipo==='boleto';
+      q('#fdtl').textContent=bol?'Vencimento':'Data';
+      q('#fpgl').textContent=x.tipo==='r'?'Já foi recebido':(bol?'Boleto já foi pago':'Já foi pago');
       q('#fpgt').classList.toggle('on',!!x.pago);
       info();
-      el.querySelectorAll('#fct [data-c]').forEach(b=>b.onclick=()=>{x.conta=b.dataset.c;if(!mesManual)x.mes=null;desenha()});
+      el.querySelectorAll('#fct [data-c]').forEach(b=>b.onclick=()=>{const ant=conta(x.conta).tipo;x.conta=b.dataset.c;const nv=conta(x.conta).tipo;
+        if(nv==='boleto'){x.pago=false;if(novo&&dt.value===h)toast('Boleto: coloque a data de vencimento')}else if(ant==='boleto'&&novo)x.pago=true;
+        if(!mesManual)x.mes=null;desenha()});
       el.querySelectorAll('#fca [data-k]').forEach(b=>b.onclick=()=>{x.cat=b.dataset.k;desenha()});
       const sel=q('#fca .on');if(sel)sel.scrollIntoView({block:'nearest',inline:'center'});
     };
