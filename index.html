@@ -151,8 +151,8 @@ nav#tabs .fab span{filter:none;opacity:1;font-size:30px;font-weight:300}
   .grab{display:none}
   #sheet{top:0;display:flex;align-items:center;justify-content:center;transform:none;opacity:0;pointer-events:none;transition:opacity .18s}
   #sheet.on{opacity:1}
-  #sheet .in{pointer-events:auto;width:600px;max-width:94vw;border-radius:20px;border:1px solid var(--line);max-height:90vh;padding:20px 24px 22px;transform:scale(.97);transition:transform .18s;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-  #sheet.on .in{transform:none}
+  #sheet .in{pointer-events:none;visibility:hidden;width:600px;max-width:94vw;border-radius:20px;border:1px solid var(--line);max-height:90vh;padding:20px 24px 22px;transform:scale(.97);transition:transform .18s;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  #sheet.on .in{transform:none;pointer-events:auto;visibility:visible}
   #toast{left:calc(50% + 116px);bottom:28px}
   .atalho{display:inline}
   #view.estreito>*{max-width:820px}
