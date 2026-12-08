@@ -1,6 +1,6 @@
-// Meu Financeiro: guarda a tela do app para abrir rápido e sem internet.
+﻿// Meu Financeiro: guarda a tela do app para abrir rápido e sem internet.
 // Os dados ficam no aparelho e no Google Drive (não passam por este cache).
-const CACHE = 'meu-financeiro-v1';
+const CACHE = 'meu-financeiro-v2';
 const ARQS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
