@@ -792,13 +792,15 @@ function formLanc(l,pre){
   const x=l?Object.assign({},l):Object.assign({id:uid(),tipo:'d',desc:'',valor:0,data:hoje(),conta:(L.ultConta&&S.contas.some(c=>c.id===L.ultConta))?L.ultConta:(S.contas[0]||{}).id,cat:'',pago:true},pre||{});
   let mesManual=l?(l.mes!==mesFatura(l.conta,l.data)):false;let parcelas=1;
   const sug=sugestoes(x.tipo);
+  const uso={};S.lanc.forEach(l=>{uso[l.cat]=(uso[l.cat]||0)+1});
   const h=hoje(),ont=(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();
   abrir('<div class="sh"><h2>'+(novo?'Novo lançamento':'Editar lançamento')+'</h2><button class="ib" data-a="fechar">✕</button></div>'+
     '<div class="seg" id="ftp"><button data-t="d">Despesa</button><button data-t="r">Receita</button></div>'+
     '<input class="inp valor" id="fv" inputmode="decimal" placeholder="R$ 0,00" value="'+vIn(x.valor)+'" autocomplete="off">'+
     '<div class="fld"><input class="inp" id="fd" placeholder="Descrição (ex.: Padaria)" value="'+esc(x.desc)+'" autocomplete="off"><div class="sug" id="fsug"></div></div>'+
     '<div class="fld"><label>Pago com</label><div class="chips wrapchips" id="fct"></div></div>'+
-    '<div class="fld"><label>Categoria</label><div class="chips" id="fca"></div></div>'+
+    '<div class="fld"><label>Categoria</label><div class="chips wrapchips" id="fca"></div>'+
+    '<div id="fnc" style="display:none;gap:8px;margin-top:8px;align-items:stretch"><input class="inp" id="fne" style="width:58px;flex:none;text-align:center" value="🏷️" aria-label="Emoji"><input class="inp" id="fnn" style="flex:1;min-width:0;width:auto" placeholder="Nome da nova categoria" autocomplete="off"><button class="btn" id="fnok" style="flex:none;width:auto;padding:0 18px">Criar</button></div></div>'+
     '<div class="row"><div class="fld"><label>Data</label><input class="inp" id="fdt" type="date" value="'+esc(x.data)+'"></div><div class="fld" id="fpw"><label>Parcelas</label><select class="inp" id="fp">'+Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'">'+(i?(i+1)+'x':'À vista')+'</option>').join('')+'</select></div></div>'+
     '<div class="chips"><button class="chip" data-d="'+h+'">Hoje</button><button class="chip" data-d="'+ont+'">Ontem</button></div>'+
     '<div id="finfo" class="hint"></div>'+
@@ -810,8 +812,10 @@ function formLanc(l,pre){
     const desenha=()=>{
       el.querySelectorAll('#ftp button').forEach(b=>b.classList.toggle('on',b.dataset.t===x.tipo));
       q('#fct').innerHTML=S.contas.map(c=>'<button class="chip'+(x.conta===c.id?' on':'')+'" data-c="'+c.id+'">'+c.emoji+' '+esc(c.nome.replace('Cartão ',''))+'</button>').join('');
-      const cs=S.cats.filter(c=>(c.tipo||'d')===x.tipo);
-      q('#fca').innerHTML=cs.map(c=>'<button class="chip'+(x.cat===c.id?' on':'')+'" data-k="'+c.id+'">'+c.emoji+' '+esc(c.nome)+'</button>').join('');
+      const cs=S.cats.filter(c=>(c.tipo||'d')===x.tipo).sort((a,b)=>(uso[b.id]||0)-(uso[a.id]||0));
+      q('#fca').innerHTML=cs.map(c=>'<button class="chip'+(x.cat===c.id?' on':'')+'" data-k="'+c.id+'">'+c.emoji+' '+esc(c.nome)+'</button>').join('')+
+        '<button class="chip" id="fcn" style="border-style:dashed;color:var(--pri)">＋ Nova categoria</button>';
+      q('#fcn').onclick=()=>{const f=q('#fnc');f.style.display=f.style.display==='none'?'flex':'none';if(f.style.display==='flex')q('#fnn').focus()};
       const card=x.tipo==='d'&&isCard(x.conta);
       q('#fpw').style.display=card&&novo?'':'none';if(!(card&&novo))parcelas=1;
       q('#fpg').style.display=card?'none':'';
@@ -841,6 +845,14 @@ function formLanc(l,pre){
     };
     el.querySelectorAll('#ftp button').forEach(b=>b.onclick=()=>{x.tipo=b.dataset.t;x.cat='';sug.splice(0,sug.length,...sugestoes(x.tipo));if(x.tipo==='r'){const d=S.contas.find(c=>c.tipo!=='cartao');if(d)x.conta=d.id}sugs();desenha()});
     di.oninput=()=>{sugs();if(!x.cat||x._auto){const c=catPorNome(di.value);if(c&&S.cats.some(k=>k.id===c)){x.cat=c;x._auto=1;desenha()}}};
+    const novaCat=()=>{
+      const nome=q('#fnn').value.trim();if(!nome){q('#fnn').focus();return}
+      const ja=S.cats.find(c=>(c.tipo||'d')===x.tipo&&sem(c.nome)===sem(nome));
+      if(ja)x.cat=ja.id;
+      else{const c={id:uid(),nome,emoji:q('#fne').value.trim()||'🏷️',cor:CORES[S.cats.length%CORES.length],tipo:x.tipo,orc:0};put('cats',c);x.cat=c.id;toast('Categoria criada')}
+      x._auto=0;q('#fnn').value='';q('#fne').value='🏷️';q('#fnc').style.display='none';desenha();
+    };
+    q('#fnok').onclick=novaCat;q('#fnn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();novaCat()}};
     vi.oninput=info;dt.onchange=()=>{if(!mesManual)x.mes=null;info()};
     fp.onchange=()=>{parcelas=+fp.value;info()};
     el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dt.value=b.dataset.d;if(!mesManual)x.mes=null;info()});
