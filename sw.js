@@ -1,7 +1,7 @@
 ﻿// Meu Financeiro: guarda a tela do app para abrir rápido e sem internet.
 // Os dados ficam no aparelho e no Google Drive (não passam por este cache).
-const CACHE = 'meu-financeiro-v3';
-const ARQS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'meu-financeiro-v4';
+const ARQS = ['./', 'index.html', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQS)).then(() => self.skipWaiting()));
